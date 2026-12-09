@@ -10,6 +10,8 @@ OUTPUT_DIR=..
 TEMPLATE_DIR=./templates
 GENERATED_TEMPLATE_DIR=./tmp/oas-base-templates
 JQ=./node_modules/node-jq/bin/jq
+OAS_SPEC_PATH ?= ./api-spec.json
+OAS_SPEC_URL ?= https://www.mux.com/api-spec.json
 
 ensure:
 	yarn install
@@ -24,9 +26,12 @@ clean-products:
 build: ensure clean-products
 	$(eval TMP_SPEC := $(shell mktemp))
 	echo "${TMP_SPEC}"
-	cat "${OAS_SPEC_PATH}" | grep -v 'x-group-parameters' > "${TMP_SPEC}"
+	node ./prepare-spec.js "${OAS_SPEC_PATH}" "${TMP_SPEC}"
 	${OAS_CLI} generate -g "${GENERATOR_TYPE}" -c "${CONFIG_PATH}" -t "${TEMPLATE_DIR}" -o "${OUTPUT_DIR}" -i "${TMP_SPEC}"
 	rm "${TMP_SPEC}"
+
+update-spec:
+	curl -sSfL -o ./api-spec.json "${OAS_SPEC_URL}"
 
 config-help: ensure
 	${OAS_CLI} config-help -g "${GENERATOR_TYPE}"
